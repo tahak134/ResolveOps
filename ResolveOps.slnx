@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/dotnet/">
+    <Project Path="src/dotnet/ResolveOps.Api/ResolveOps.Api.csproj" />
+    <Project Path="src/dotnet/ResolveOps.Commerce.Contracts/ResolveOps.Commerce.Contracts.csproj" />
+    <Project Path="src/dotnet/ResolveOps.Demo/ResolveOps.Demo.csproj" />
+    <Project Path="src/dotnet/ResolveOps.Simulator/ResolveOps.Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/dotnet/">
+    <Project Path="tests/dotnet/ResolveOps.Api.Tests/ResolveOps.Api.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,103 @@
+name: resolveops-phase1
+
+x-sdk: &sdk
+  image: mcr.microsoft.com/dotnet/sdk:10.0@sha256:de4fe90a98845d75910b9769662465c84de1a934665c431279d1382b2bddc02b
+  user: "${RESOLVEOPS_UID:-1000}:${RESOLVEOPS_GID:-1000}"
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+  environment: &sdk-environment
+    DOTNET_CLI_HOME: /workspace/.cache/dotnet
+    NUGET_PACKAGES: /workspace/.cache/nuget
+    DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: resolveops
+      POSTGRES_PASSWORD: resolveops_dev_only
+      POSTGRES_DB: resolveops_core
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/001-databases.sql:/docker-entrypoint-initdb.d/001-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resolveops -d resolveops_core"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  tools:
+    <<: *sdk
+    profiles: [tools]
+    environment:
+      <<: *sdk-environment
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Core: Host=postgres;Database=resolveops_core;Username=resolveops;Password=resolveops_dev_only
+      ConnectionStrings__Commerce: Host=postgres;Database=resolveops_sim;Username=resolveops;Password=resolveops_dev_only
+      RESOLVEOPS_TEST_CONNECTION: Host=postgres;Database=resolveops_tests;Username=resolveops;Password=resolveops_dev_only
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["dotnet", "test", "ResolveOps.slnx", "--verbosity", "minimal"]
+
+  demo:
+    <<: *sdk
+    profiles: [tools]
+    environment:
+      <<: *sdk-environment
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Core: Host=postgres;Database=resolveops_core;Username=resolveops;Password=resolveops_dev_only
+      ConnectionStrings__Commerce: Host=postgres;Database=resolveops_sim;Username=resolveops;Password=resolveops_dev_only
+    depends_on:
+      api:
+        condition: service_healthy
+      simulator:
+        condition: service_healthy
+    command: ["dotnet", "run", "--project", "src/dotnet/ResolveOps.Demo", "--no-launch-profile"]
+
+  api:
+    <<: *sdk
+    environment:
+      <<: *sdk-environment
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ConnectionStrings__Core: Host=postgres;Database=resolveops_core;Username=resolveops;Password=resolveops_dev_only
+      Database__MigrateOnStartup: "true"
+      Commerce__BaseUrl: http://simulator:8080
+    ports:
+      - "127.0.0.1:18180:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      simulator:
+        condition: service_healthy
+    command: ["dotnet", "run", "--project", "src/dotnet/ResolveOps.Api", "--no-launch-profile"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 24
+
+  simulator:
+    <<: *sdk
+    environment:
+      <<: *sdk-environment
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ConnectionStrings__Commerce: Host=postgres;Database=resolveops_sim;Username=resolveops;Password=resolveops_dev_only
+      Database__MigrateOnStartup: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["dotnet", "run", "--project", "src/dotnet/ResolveOps.Simulator", "--no-launch-profile"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 24
+
+volumes:
+  postgres_data:
