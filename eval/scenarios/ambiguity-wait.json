@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "ambiguity-wait",
+  "version": 1,
+  "split": "development",
+  "family": "ambiguity-wait",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 214,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [
+      {
+        "reference": "primary",
+        "sku": "MUG",
+        "quantity": 1,
+        "unitPriceCents": 3500,
+        "stock": 3
+      },
+      {
+        "reference": "other",
+        "sku": "MUG",
+        "quantity": 1,
+        "unitPriceCents": 3500,
+        "stock": 3
+      }
+    ],
+    "faults": []
+  },
+  "steps": [
+    {
+      "action": "decision",
+      "key": "operator-decision",
+      "disposition": "request_information"
+    }
+  ],
+  "limits": {
+    "timeoutSeconds": 60,
+    "maxAttempts": 3
+  },
+  "applicationClaim": {
+    "success": false
+  },
+  "caseInput": {
+    "message": "One of my items is damaged, but I cannot identify which.",
+    "identityAmbiguous": true
+  }
+}

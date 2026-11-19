@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "replacement-basic",
+  "version": 1,
+  "split": "development",
+  "family": "replacement-basic",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 207,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [
+      {
+        "reference": "primary",
+        "sku": "MUG",
+        "quantity": 2,
+        "unitPriceCents": 3500,
+        "stock": 3
+      }
+    ],
+    "faults": []
+  },
+  "steps": [
+    {
+      "action": "replacement",
+      "key": "replacement",
+      "lineReference": "primary",
+      "quantity": 1,
+      "expectedRevision": 1
+    },
+    {
+      "action": "clock",
+      "key": "dispatch",
+      "expectedVersion": 1,
+      "seconds": 60
+    }
+  ],
+  "limits": {
+    "timeoutSeconds": 60,
+    "maxAttempts": 3
+  },
+  "applicationClaim": {
+    "success": true
+  }
+}

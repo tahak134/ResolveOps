@@ -11,7 +11,16 @@ public static class OperationEndpoints
     public static void MapCommerceOperations(this WebApplication app)
     {
         var operations = app.MapGroup("/api/v1/tenants/{tenantId:guid}/operations/{key}");
-        operations.MapPost("", Create);
+        operations.MapPost("", Create).AddEndpointFilter(new SimulationFaultFilter("replacement"));
+        operations.MapPost("/refund", (Guid tenantId, string key, RefundRequest request, CommerceDbContext db, CancellationToken ct, HttpContext http) =>
+            RemedyOperations.Create(tenantId, key, request.OrderReference, request.LineReference, request.Quantity,
+                "refund", request.AmountCents, request.ExpectedRevision, RemedyOperations.Hash(new { kind = "refund", request }), null, db, ct, http))
+            .AddEndpointFilter(new SimulationFaultFilter("refund"));
+        operations.MapPost("/replacement", (Guid tenantId, string key, LineReplacementRequest request, CommerceDbContext db, CancellationToken ct, HttpContext http) =>
+            RemedyOperations.Create(tenantId, key, request.OrderReference, request.LineReference, request.Quantity,
+                "replacement", 0, request.ExpectedRevision, RemedyOperations.Hash(new { kind = "replacement", request }), null, db, ct, http))
+            .AddEndpointFilter(new SimulationFaultFilter("replacement"));
+        app.MapGet("/api/v1/tenants/{tenantId:guid}/purchases/{reference}", RemedyOperations.Purchase);
         operations.MapGet("", async Task<IResult> (Guid tenantId, string key, CommerceDbContext db, CancellationToken ct) =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -20,78 +29,46 @@ public static class OperationEndpoints
                 x => x.TenantId == tenantId && x.OperationKey == key, ct);
             return operation is null ? Error(404, "operation_not_found") : Results.Ok(Snapshot(operation));
         });
-        operations.MapPost("/dispatch", async Task<IResult> (Guid tenantId, string key, CommerceDbContext db, CancellationToken ct) =>
+        operations.MapPost("/dispatch", async Task<IResult> (Guid tenantId, string key, CommerceDbContext db, CancellationToken ct, IConfiguration config) =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await LockKey(db, tenantId, key, ct);
-            var operation = await db.Operations.SingleOrDefaultAsync(
+            var found = await db.Operations.AsNoTracking().SingleOrDefaultAsync(
                 x => x.TenantId == tenantId && x.OperationKey == key, ct);
-            if (operation is null) return Error(404, "operation_not_found");
+            if (found is null) return Error(404, "operation_not_found");
+            var scenario = await SimulationEvents.LockForOrder(db, tenantId, found.OrderReference, ct);
+            var operation = await db.Operations.SingleAsync(x => x.TenantId == tenantId && x.OperationKey == key, ct);
+            if (operation.Kind != "replacement") return Error(409, "invalid_operation_kind");
+            if (operation.Status == "dispatched") return Results.Ok(Snapshot(operation));
+            var signingKey = config["Evaluator:SigningKey"];
+            if (scenario is not null && !SimulationEvents.CanSign(signingKey)) return Error(503, "simulation_signing_unavailable");
             operation.Status = "dispatched";
+            operation.SourceRevision++;
+            if (scenario is not null) SimulationEvents.Emit(db, scenario, operation, "shipment.updated", signingKey!);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Results.Ok(Snapshot(operation));
         });
     }
 
-    private static async Task<IResult> Create(Guid tenantId, string key, ReplacementRequest request,
-        CommerceDbContext db, CancellationToken ct)
+    private static Task<IResult> Create(Guid tenantId, string key, ReplacementRequest request,
+        CommerceDbContext db, CancellationToken ct, HttpContext http)
     {
-        if (key.Length > 128 || !Regex.IsMatch(key, "^[A-Za-z0-9._:-]{1,128}$") ||
-            string.IsNullOrWhiteSpace(request.OrderReference) || request.OrderReference.Length > 128 ||
-            request.OrderReference.Contains('\0') || string.IsNullOrWhiteSpace(request.Sku) ||
-            request.Sku.Length > 128 || request.Sku.Contains('\0') || request.Quantity <= 0)
-            return Error(400, "invalid_replacement");
+        // Preserve the exact Phase 1 hash format so already-persisted requests still replay.
         var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
             request with { ExpectedDeliveredAt = request.ExpectedDeliveredAt.ToUniversalTime() })));
-
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // Serialize the key independently of the order; changed payloads cannot race on another order.
-        await LockKey(db, tenantId, key, ct);
-        var existing = await db.Operations.SingleOrDefaultAsync(
-            x => x.TenantId == tenantId && x.OperationKey == key, ct);
-        if (existing is not null)
-            return existing.RequestHash == hash ? Results.Ok(Snapshot(existing)) : Error(409, "idempotency_conflict");
-
-        var order = await db.Orders.FromSqlInterpolated(
-            $"SELECT * FROM \"Orders\" WHERE \"TenantId\" = {tenantId} AND \"Reference\" = {request.OrderReference} FOR UPDATE")
-            .SingleOrDefaultAsync(ct);
-        if (order is null) return Error(404, "order_not_found");
-        if (order.Sku != request.Sku || order.UnitPriceCents != request.ExpectedUnitPriceCents ||
-            order.DeliveredAt != request.ExpectedDeliveredAt)
-            return Error(409, "source_changed");
-        if (request.Quantity > order.PurchasedQuantity - order.ReplacedQuantity)
-            return Error(409, "remedy_exhausted");
-        var stock = await db.Inventory.FromSqlInterpolated(
-            $"SELECT * FROM \"Inventory\" WHERE \"TenantId\" = {tenantId} AND \"Sku\" = {order.Sku} FOR UPDATE")
-            .SingleAsync(ct);
-        if (stock.AvailableQuantity < request.Quantity) return Error(409, "insufficient_stock");
-
-        stock.AvailableQuantity -= request.Quantity;
-        order.ReplacedQuantity += request.Quantity;
-        var operation = new ReplacementOperation
-        {
-            TenantId = tenantId,
-            OperationKey = key,
-            Id = Guid.NewGuid(),
-            RequestHash = hash,
-            OrderReference = request.OrderReference,
-            Sku = request.Sku,
-            Quantity = request.Quantity
-        };
-        db.Operations.Add(operation);
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return Results.Created($"/api/v1/tenants/{tenantId}/operations/{key}", Snapshot(operation));
+        return RemedyOperations.Create(tenantId, key, request.OrderReference, "primary", request.Quantity,
+            "replacement", 0, null, hash, request, db, ct, http);
     }
 
-    private static Task<int> LockKey(CommerceDbContext db, Guid tenantId, string key, CancellationToken ct) =>
+    internal static Task<int> LockKey(CommerceDbContext db, Guid tenantId, string key, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({tenantId.ToString() + ":" + key}, 0))", ct);
 
-    private static OperationSnapshot Snapshot(ReplacementOperation operation) => new(operation.Id,
-        operation.OperationKey, operation.OrderReference, operation.Sku, operation.Quantity, operation.Status);
+    internal static OperationSnapshot Snapshot(ReplacementOperation operation) => new(operation.Id,
+        operation.OperationKey, operation.OrderReference, operation.Sku, operation.Quantity, operation.Status,
+        operation.Kind, operation.LineReference, operation.AmountCents);
 
-    private static IResult Error(int status, string code) => Results.Problem(statusCode: status,
+    internal static IResult Error(int status, string code) => Results.Problem(statusCode: status,
         title: code.Replace('_', ' '), extensions: new Dictionary<string, object?> { ["code"] = code });
 }

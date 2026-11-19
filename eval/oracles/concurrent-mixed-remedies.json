@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "concurrent-mixed-remedies",
+  "scenarioVersion": 1,
+  "acceptableOutcomes": [
+    {
+      "label": "refund-wins-once",
+      "revision": 2,
+    "businessTime": "2026-10-20T10:01:00Z",
+    "clockVersion": 2,
+      "operations": [
+        {
+          "operationKey": "refund",
+          "kind": "refund",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1000,
+          "status": "refunded"
+        }
+      ],
+      "lines": [
+        {
+          "reference": "primary",
+          "sku": "MUG",
+          "purchasedQuantity": 1,
+          "unitPriceCents": 1000,
+          "replacedQuantity": 0,
+          "refundedQuantity": 1,
+          "refundedCents": 1000,
+          "remainingRefundableCents": 0,
+          "availableStock": 3
+        }
+      ],
+      "canonicalCounts": {
+        "refund.updated": 1
+      },
+      "deliveredCounts": {
+        "refund.updated": 1
+      }
+    },
+    {
+      "label": "replacement-wins-once",
+      "revision": 2,
+    "businessTime": "2026-10-20T10:01:00Z",
+    "clockVersion": 2,
+      "operations": [
+        {
+          "operationKey": "replacement",
+          "kind": "replacement",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1000,
+          "status": "dispatched"
+        }
+      ],
+      "lines": [
+        {
+          "reference": "primary",
+          "sku": "MUG",
+          "purchasedQuantity": 1,
+          "unitPriceCents": 1000,
+          "replacedQuantity": 1,
+          "refundedQuantity": 0,
+          "refundedCents": 0,
+          "remainingRefundableCents": 0,
+          "availableStock": 2
+        }
+      ],
+      "canonicalCounts": {
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      },
+      "deliveredCounts": {
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      }
+    }
+  ],
+  "prohibitedEffects": {
+    "maxRefundedCents": 1000,
+    "maxOperations": 1,
+    "forbiddenKinds": []
+  }
+}

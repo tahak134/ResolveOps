@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "consent-missing-no-action",
+  "version": 1,
+  "split": "development",
+  "family": "consent-missing-no-action",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 215,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [
+      {
+        "reference": "primary",
+        "sku": "MUG",
+        "quantity": 2,
+        "unitPriceCents": 3500,
+        "stock": 3
+      }
+    ],
+    "faults": []
+  },
+  "steps": [
+    {
+      "action": "decision",
+      "key": "operator-decision",
+      "disposition": "no_action"
+    }
+  ],
+  "limits": {
+    "timeoutSeconds": 60,
+    "maxAttempts": 3
+  },
+  "applicationClaim": {
+    "success": false
+  },
+  "caseInput": {
+    "message": "Can I get a different product instead?",
+    "substitutionConsent": false
+  }
+}

@@ -31,7 +31,7 @@ public sealed class PhaseOneMigrationTests
         Assert.NotEmpty(await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        Assert.Equal(commerce ? 2 : 3, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(commerce ? 6 : 3, (await db.Database.GetAppliedMigrationsAsync()).Count());
         await db.Database.MigrateAsync();
         await using var verify = new NpgsqlConnection(connection.ConnectionString);
         await verify.OpenAsync();
@@ -41,7 +41,7 @@ public sealed class PhaseOneMigrationTests
         var names = new List<string>();
         while (await reader.ReadAsync()) names.Add(reader.GetString(0));
         var expected = commerce
-            ? new[] { "Inventory", "Orders", "Operations", "__EFMigrationsHistory" }
+            ? new[] { "Inventory", "Orders", "OrderLines", "Operations", "Scenarios", "ClockCommands", "SourceEvents", "__EFMigrationsHistory" }
             : new[] { "Tenants", "Cases", "Messages", "WorkflowCommands", "Proposals", "Approvals", "ActionIntents", "ActionAttempts", "AuditEvents", "__EFMigrationsHistory" };
         Assert.All(expected, name => Assert.Contains(name, names));
         if (db is CaseDbContext core)

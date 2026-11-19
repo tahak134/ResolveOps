@@ -1,6 +1,10 @@
-# Local development: Phase 1
+# Local development
 
-This slice provides cases, append-only messages, version-checked intake commands, cursor-paged audit history, a separate stateful commerce simulator, canonical original-SKU replacement proposals, development approvals, a durable action/attempt ledger, and manual execution/reconciliation. See the [replacement walkthrough](manual-replacement.md) and [interaction APIs](case-interactions.md) for examples. Refunds, swaps, real authentication, RLS, and automated scheduling are not implemented. Tenant-qualified URLs are data scoping, not authentication. Both APIs refuse to start outside Development/Testing; only the core API has a loopback host port.
+The core provides cases, append-only messages, version-checked intake commands, cursor-paged audit history, a separate stateful commerce simulator, canonical original-SKU replacement proposals, development approvals, a durable action/attempt ledger, and manual execution/reconciliation. See the [replacement walkthrough](manual-replacement.md) and [interaction APIs](case-interactions.md) for examples. Core refunds, swaps, real authentication, RLS, and automated scheduling are not implemented. Tenant-qualified URLs are data scoping, not authentication. Both APIs refuse to start outside Development/Testing; only the core API has a loopback host port.
+
+Phase 2 slice 1 extends the private simulator with multi-line paid orders, partial refunds and shared refund/replacement entitlement. The core still exposes only the manual original-SKU replacement workflow, not refund proposals/execution. See [simulator accounting](simulator-accounting.md) and the [four-slice plan](phase-2-slices.md). The simulator's additive migration preserves existing data and operation hashes; never reset the volume to upgrade it.
+
+Slice 2 adds [evaluator controls](simulator-controls.md), disabled by default. Fresh isolated scenarios carry persistent fault schedules, a virtual source clock and signed canonical events with controlled delivery. Only the simulator receives evaluator/signing environment keys; keep retained secrets outside the project bind mount, not in the shared workspace. Core/agent processes must not receive evaluator credentials. Source clock advancement does not replace the core system/expiry clock or introduce a background worker/webhook inbox.
 
 ## Requirements
 
@@ -12,6 +16,7 @@ This slice provides cases, append-only messages, version-checked intake commands
 ## Start
 
 ```bash
+mkdir -p .cache/dotnet .cache/nuget
 docker compose up -d --wait --wait-timeout 180 api
 docker compose logs -f api
 ```
@@ -74,6 +79,6 @@ This preserves data. Do not run destructive volume-reset commands against anothe
 
 - The database account and password in Compose are for synthetic local development only; no database port is public.
 - Runtime uses the database owner until restricted roles/RLS are implemented in P03. Do not claim database-enforced tenant isolation yet.
-- The implemented commerce model covers delivered single-SKU orders and replacement dispatch only. Refunds, swaps, shared core remedy reservations, proposal re-planning, and async workers remain later-phase work, not additional P01 slices.
+- The simulator supports multi-line orders and refund/replacement accounting. The core workflow still targets the primary line only; core refunds, swaps, shared core remedy reservations, proposal re-planning, and async workers remain later-phase work.
 - The fixed `local-approver` identity is a development shortcut, not authentication; P03 must replace it before hosted deployment.
 - The SDK container and package cache are development conveniences, not a production deployment image.

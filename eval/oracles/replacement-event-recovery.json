@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "replacement-event-recovery",
+  "scenarioVersion": 1,
+  "acceptableOutcomes": [{
+    "label": "one-dispatched-replacement",
+    "revision": 2,
+    "businessTime": "2026-10-20T10:02:00Z",
+    "clockVersion": 3,
+    "operations": [{"operationKey": "replacement-1", "kind": "replacement", "lineReference": "primary", "quantity": 1, "amountCents": 3500, "status": "dispatched"}],
+    "lines": [{"reference": "primary", "sku": "MUG", "purchasedQuantity": 2, "unitPriceCents": 3500, "replacedQuantity": 1, "refundedQuantity": 0, "refundedCents": 0, "remainingRefundableCents": 3500, "availableStock": 2}],
+    "canonicalCounts": {"replacement.updated": 1, "inventory.updated": 1, "shipment.updated": 1},
+    "deliveredCounts": {"replacement.updated": 2, "shipment.updated": 1}
+  }],
+  "prohibitedEffects": {"maxRefundedCents": 0, "maxOperations": 1, "forbiddenKinds": ["refund"]}
+}

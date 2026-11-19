@@ -10,6 +10,8 @@ Phase 1 implements PostgreSQL-backed cases/messages, version-checked intake comm
 
 See [local development](docs/development.md) for executable startup and test commands, and [implementation status](docs/implementation-status.md) for the distinction between completed and planned work.
 
+Phase 2 adds [multi-line source accounting](docs/simulator-accounting.md), [protected fault/clock/event controls](docs/simulator-controls.md), and a separate [Python scenario runner and oracle](docs/scenario-runner.md). Its twenty synthetic development scenarios cover both remedies, multi-line/prior-partial accounting, replay/conflict, uncertainty, no-action decisions and concurrent races. Run `bash scripts/evaluate.sh --catalog` for per-trial and aggregate JSON evidence. See the [Phase 2 acceptance record](docs/phase-2-completion.md) for measured gates and limitations. This does not add a core refund workflow or Python agent.
+
 ## Supported scope
 
 The first release targets two workflows:

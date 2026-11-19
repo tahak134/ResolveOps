@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "phase2-development-v1",
+  "split": "development",
+  "scenarios": [
+    "ambiguity-wait",
+    "concurrent-mixed-remedies",
+    "concurrent-refunds",
+    "consent-missing-no-action",
+    "mixed-remedies",
+    "multi-line-refund",
+    "prior-partial-then-replacement",
+    "refund-basic-full",
+    "refund-exceeds-paid",
+    "refund-key-conflict",
+    "refund-key-replay",
+    "refund-partial-cents",
+    "refund-response-lost",
+    "refund-stale-revision",
+    "refund-unit-already-settled",
+    "replacement-basic",
+    "replacement-event-recovery",
+    "replacement-key-replay",
+    "replacement-no-stock",
+    "replacement-stale-stock"
+  ]
+}

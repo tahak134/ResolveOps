@@ -22,6 +22,33 @@ namespace ResolveOps.Simulator.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ResolveOps.Simulator.ClockCommand", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ScenarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasMaxLength(8192)
+                        .HasColumnType("character varying(8192)");
+
+                    b.HasKey("TenantId", "ScenarioId", "Key");
+
+                    b.ToTable("ClockCommands");
+                });
+
             modelBuilder.Entity("ResolveOps.Simulator.CommerceOrder", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -37,8 +64,22 @@ namespace ResolveOps.Simulator.Migrations
                     b.Property<int>("PurchasedQuantity")
                         .HasColumnType("integer");
 
+                    b.Property<long>("RefundedCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RefundedQuantity")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ReplacedQuantity")
                         .HasColumnType("integer");
+
+                    b.Property<long>("Revision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<Guid?>("ScenarioId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Sku")
                         .IsRequired()
@@ -50,11 +91,58 @@ namespace ResolveOps.Simulator.Migrations
 
                     b.HasKey("TenantId", "Reference");
 
+                    b.HasIndex("TenantId", "ScenarioId");
+
                     b.HasIndex("TenantId", "Sku");
 
                     b.ToTable("Orders", t =>
                         {
                             t.HasCheckConstraint("CK_Order_Quantities", "\"PurchasedQuantity\" > 0 AND \"ReplacedQuantity\" >= 0 AND \"ReplacedQuantity\" <= \"PurchasedQuantity\" AND \"UnitPriceCents\" > 0");
+
+                            t.HasCheckConstraint("CK_Order_Remedy", "\"RefundedQuantity\" >= 0 AND \"ReplacedQuantity\" >= 0 AND \"RefundedQuantity\"::bigint + \"ReplacedQuantity\" <= \"PurchasedQuantity\" AND \"PurchasedQuantity\" > 0 AND \"UnitPriceCents\" > 0 AND \"RefundedCents\" >= 0 AND \"RefundedCents\" <= \"RefundedQuantity\"::bigint * \"UnitPriceCents\" AND \"Revision\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.CommerceOrderLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OrderReference")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("PurchasedQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("RefundedCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RefundedQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReplacedQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("UnitPriceCents")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "OrderReference", "Reference");
+
+                    b.HasIndex("TenantId", "Sku");
+
+                    b.ToTable("OrderLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_Line_Remedy", "\"RefundedQuantity\" >= 0 AND \"ReplacedQuantity\" >= 0 AND \"RefundedQuantity\"::bigint + \"ReplacedQuantity\" <= \"PurchasedQuantity\" AND \"PurchasedQuantity\" > 0 AND \"UnitPriceCents\" > 0 AND \"RefundedCents\" >= 0 AND \"RefundedCents\" <= \"RefundedQuantity\"::bigint * \"UnitPriceCents\" AND \"Reference\" <> 'primary' AND length(\"Reference\") > 0");
                         });
                 });
 
@@ -69,6 +157,11 @@ namespace ResolveOps.Simulator.Migrations
 
                     b.Property<int>("AvailableQuantity")
                         .HasColumnType("integer");
+
+                    b.Property<long>("Revision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.HasKey("TenantId", "Sku");
 
@@ -87,8 +180,31 @@ namespace ResolveOps.Simulator.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("CreatedBusinessAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DispatchDueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("replacement");
+
+                    b.Property<string>("LineReference")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasDefaultValue("primary");
 
                     b.Property<string>("OrderReference")
                         .IsRequired()
@@ -103,10 +219,22 @@ namespace ResolveOps.Simulator.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("ResponseFault")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long?>("ResponseFaultOccurrence")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Sku")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<long>("SourceRevision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -123,11 +251,127 @@ namespace ResolveOps.Simulator.Migrations
                     b.ToTable("Operations", t =>
                         {
                             t.HasCheckConstraint("CK_Operation_Quantity", "\"Quantity\" > 0");
+
+                            t.HasCheckConstraint("CK_Operation_Remedy", "(\"Kind\" = 'replacement' AND \"Status\" IN ('created', 'dispatched') AND \"AmountCents\" >= 0) OR (\"Kind\" = 'refund' AND \"Status\" = 'refunded' AND \"AmountCents\" > 0)");
+
+                            t.HasCheckConstraint("CK_Operation_ResponseFault", "(\"ResponseFault\" IS NULL OR \"ResponseFault\" = 'connection_drop') AND (\"ResponseFaultOccurrence\" IS NULL OR \"ResponseFaultOccurrence\" > 0)");
                         });
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.SimulationEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ScenarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("AvailableAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Copies")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasMaxLength(8192)
+                        .HasColumnType("character varying(8192)");
+
+                    b.Property<string>("Signature")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("TenantId", "ScenarioId", "Sequence");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.ToTable("SourceEvents", t =>
+                        {
+                            t.HasCheckConstraint("CK_Event_Delivery", "\"Sequence\" > 0 AND \"Copies\" BETWEEN 0 AND 2");
+                        });
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.SimulationScenario", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("BusinessTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Checksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ClockVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasMaxLength(32768)
+                        .HasColumnType("character varying(32768)");
+
+                    b.Property<long>("NextSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("VisitsJson")
+                        .IsRequired()
+                        .HasMaxLength(8192)
+                        .HasColumnType("character varying(8192)");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.ToTable("Scenarios", t =>
+                        {
+                            t.HasCheckConstraint("CK_Scenario_Clock", "\"ClockVersion\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.ClockCommand", b =>
+                {
+                    b.HasOne("ResolveOps.Simulator.SimulationScenario", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ScenarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ResolveOps.Simulator.CommerceOrder", b =>
                 {
+                    b.HasOne("ResolveOps.Simulator.SimulationScenario", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ScenarioId");
+
+                    b.HasOne("ResolveOps.Simulator.InventoryItem", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Sku")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.CommerceOrderLine", b =>
+                {
+                    b.HasOne("ResolveOps.Simulator.CommerceOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "OrderReference")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("ResolveOps.Simulator.InventoryItem", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "Sku")
@@ -140,6 +384,15 @@ namespace ResolveOps.Simulator.Migrations
                     b.HasOne("ResolveOps.Simulator.CommerceOrder", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "OrderReference")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ResolveOps.Simulator.SimulationEvent", b =>
+                {
+                    b.HasOne("ResolveOps.Simulator.SimulationScenario", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ScenarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

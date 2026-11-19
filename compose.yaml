@@ -5,7 +5,16 @@ x-sdk: &sdk
   user: "${RESOLVEOPS_UID:-1000}:${RESOLVEOPS_GID:-1000}"
   working_dir: /workspace
   volumes:
-    - .:/workspace
+    # Runtime/tool SDK containers cannot read Python evaluator fixtures or oracle files.
+    - ./src/dotnet:/workspace/src/dotnet
+    - ./tests/dotnet:/workspace/tests/dotnet
+    - ./ResolveOps.slnx:/workspace/ResolveOps.slnx:ro
+    - ./Directory.Build.props:/workspace/Directory.Build.props:ro
+    - ./global.json:/workspace/global.json:ro
+    - ./.editorconfig:/workspace/.editorconfig:ro
+    - ./.config:/workspace/.config:ro
+    - ./.cache/dotnet:/workspace/.cache/dotnet
+    - ./.cache/nuget:/workspace/.cache/nuget
   environment: &sdk-environment
     DOTNET_CLI_HOME: /workspace/.cache/dotnet
     NUGET_PACKAGES: /workspace/.cache/nuget
@@ -88,6 +97,9 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:8080
       ConnectionStrings__Commerce: Host=postgres;Database=resolveops_sim;Username=resolveops;Password=resolveops_dev_only
       Database__MigrateOnStartup: "true"
+      Evaluator__Enabled: "${RESOLVEOPS_EVALUATOR_ENABLED:-false}"
+      Evaluator__ApiKey: "${RESOLVEOPS_EVALUATOR_KEY:-}"
+      Evaluator__SigningKey: "${RESOLVEOPS_EVENT_SIGNING_KEY:-}"
     depends_on:
       postgres:
         condition: service_healthy

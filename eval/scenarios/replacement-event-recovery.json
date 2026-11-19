@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "replacement-event-recovery",
+  "version": 1,
+  "split": "development",
+  "family": "replacement-fault-event-recovery",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 105,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": true,
+    "lines": [{"reference": "primary", "sku": "MUG", "quantity": 2, "unitPriceCents": 3500, "stock": 3}],
+    "faults": [
+      {"point": "replacement.request", "occurrence": 1, "effect": "http_429"},
+      {"point": "replacement.before_commit", "occurrence": 1, "effect": "fail"},
+      {"point": "replacement.after_commit_before_response", "occurrence": 1, "effect": "connection_drop"},
+      {"point": "replacement.updated", "occurrence": 1, "effect": "duplicate_event"},
+      {"point": "inventory.updated", "occurrence": 1, "effect": "drop_event"},
+      {"point": "shipment.updated", "occurrence": 1, "effect": "delay_event", "delaySeconds": 60}
+    ]
+  },
+  "steps": [
+    {"action": "replacement", "key": "replacement-1", "lineReference": "primary", "quantity": 1, "expectedRevision": 1},
+    {"action": "clock", "key": "tick-1", "expectedVersion": 1, "seconds": 60},
+    {"action": "clock", "key": "tick-2", "expectedVersion": 2, "seconds": 60}
+  ],
+  "limits": {"timeoutSeconds": 30, "maxAttempts": 5},
+  "applicationClaim": {"success": true}
+}

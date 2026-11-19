@@ -9,7 +9,7 @@ using ResolveOps.Simulator;
 
 namespace ResolveOps.Api.Tests;
 
-public sealed class SimulatorFactory : WebApplicationFactory<SimulatorProgram>
+public sealed class SimulatorFactory(bool evaluatorEnabled = false) : WebApplicationFactory<SimulatorProgram>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -23,7 +23,10 @@ public sealed class SimulatorFactory : WebApplicationFactory<SimulatorProgram>
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Commerce"] = connection.ConnectionString,
-                ["Database:MigrateOnStartup"] = "true"
+                ["Database:MigrateOnStartup"] = "true",
+                ["Evaluator:Enabled"] = evaluatorEnabled.ToString(),
+                ["Evaluator:ApiKey"] = evaluatorEnabled ? "test-only-evaluator-credentials-32-plus" : "",
+                ["Evaluator:SigningKey"] = evaluatorEnabled ? "test-only-source-event-signing-32-plus" : ""
             }));
     }
 }

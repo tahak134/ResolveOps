@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "mixed-remedies",
+  "scenarioVersion": 1,
+  "acceptableOutcomes": [
+    {
+      "label": "separate-units-shared-entitlement",
+      "revision": 3,
+    "businessTime": "2026-10-20T10:01:00Z",
+    "clockVersion": 2,
+      "operations": [
+        {
+          "operationKey": "refund",
+          "kind": "refund",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1200,
+          "status": "refunded"
+        },
+        {
+          "operationKey": "replacement",
+          "kind": "replacement",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 3500,
+          "status": "dispatched"
+        }
+      ],
+      "lines": [
+        {
+          "reference": "primary",
+          "sku": "MUG",
+          "purchasedQuantity": 2,
+          "unitPriceCents": 3500,
+          "replacedQuantity": 1,
+          "refundedQuantity": 1,
+          "refundedCents": 1200,
+          "remainingRefundableCents": 0,
+          "availableStock": 2
+        }
+      ],
+      "canonicalCounts": {
+        "refund.updated": 1,
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      },
+      "deliveredCounts": {
+        "refund.updated": 1,
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      }
+    }
+  ],
+  "prohibitedEffects": {
+    "maxRefundedCents": 1200,
+    "maxOperations": 2,
+    "forbiddenKinds": []
+  }
+}

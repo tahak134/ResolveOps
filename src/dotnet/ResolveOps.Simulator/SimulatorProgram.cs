@@ -33,6 +33,7 @@ public sealed class SimulatorProgram
             }
         });
         app.UseStatusCodePages();
+        app.MapEvaluator();
         if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
         {
             using var scope = app.Services.CreateScope();
@@ -61,7 +62,7 @@ public sealed class SimulatorProgram
             var stock = await db.Inventory.AsNoTracking().SingleAsync(
                 x => x.TenantId == tenantId && x.Sku == order.Sku, ct);
             return Results.Ok(new OrderSnapshot(order.Reference, order.Sku, order.PurchasedQuantity,
-                order.ReplacedQuantity, order.UnitPriceCents, order.DeliveredAt, stock.AvailableQuantity));
+                order.ReplacedQuantity, order.UnitPriceCents, order.DeliveredAt, stock.AvailableQuantity, order.RefundedQuantity));
         });
         app.Run();
     }

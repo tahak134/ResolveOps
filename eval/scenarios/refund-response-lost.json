@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "refund-response-lost",
+  "version": 1,
+  "split": "development",
+  "family": "refund-after-commit-uncertainty",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 104,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [{"reference": "primary", "sku": "MUG", "quantity": 2, "unitPriceCents": 3500, "stock": 3}],
+    "faults": [{"point": "refund.after_commit_before_response", "occurrence": 1, "effect": "connection_drop"}]
+  },
+  "steps": [
+    {"action": "refund", "key": "refund-1", "lineReference": "primary", "quantity": 1, "amountCents": 1200, "expectedRevision": 1}
+  ],
+  "limits": {"timeoutSeconds": 30, "maxAttempts": 3},
+  "applicationClaim": {"success": true}
+}

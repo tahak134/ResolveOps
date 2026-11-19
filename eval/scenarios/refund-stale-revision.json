@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "refund-stale-revision",
+  "version": 1,
+  "split": "development",
+  "family": "refund-stale-revision",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 205,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [
+      {
+        "reference": "primary",
+        "sku": "MUG",
+        "quantity": 2,
+        "unitPriceCents": 3500,
+        "stock": 3
+      }
+    ],
+    "faults": []
+  },
+  "steps": [
+    {
+      "action": "refund",
+      "key": "refund",
+      "lineReference": "primary",
+      "quantity": 1,
+      "amountCents": 3500,
+      "expectedRevision": 2,
+      "expectedStatus": 409
+    }
+  ],
+  "limits": {
+    "timeoutSeconds": 60,
+    "maxAttempts": 3
+  },
+  "applicationClaim": {
+    "success": false
+  }
+}

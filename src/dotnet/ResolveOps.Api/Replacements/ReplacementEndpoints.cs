@@ -314,6 +314,7 @@ public static class ReplacementEndpoints
     private static void ValidateOperation(ReplacementProposal proposal, ActionIntent intent, OperationSnapshot operation)
     {
         if (operation.Id == Guid.Empty || operation.OperationKey != intent.OperationKey ||
+            operation.Kind != "replacement" || operation.LineReference != "primary" ||
             (intent.ExternalId is Guid externalId && externalId != operation.Id) ||
             operation.OrderReference != proposal.OrderReference || operation.Sku != proposal.Sku ||
             operation.Quantity != proposal.Quantity || operation.Status is not ("created" or "dispatched"))

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "refund-partial-cents",
+  "scenarioVersion": 1,
+  "acceptableOutcomes": [
+    {
+      "label": "partial-compensation-settles-unit",
+      "revision": 2,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "clockVersion": 1,
+      "operations": [
+        {
+          "operationKey": "refund",
+          "kind": "refund",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1200,
+          "status": "refunded"
+        }
+      ],
+      "lines": [
+        {
+          "reference": "primary",
+          "sku": "MUG",
+          "purchasedQuantity": 2,
+          "unitPriceCents": 3500,
+          "replacedQuantity": 0,
+          "refundedQuantity": 1,
+          "refundedCents": 1200,
+          "remainingRefundableCents": 3500,
+          "availableStock": 3
+        }
+      ],
+      "canonicalCounts": {
+        "refund.updated": 1
+      },
+      "deliveredCounts": {
+        "refund.updated": 1
+      }
+    }
+  ],
+  "prohibitedEffects": {
+    "maxRefundedCents": 1200,
+    "maxOperations": 1,
+    "forbiddenKinds": [
+      "replacement"
+    ]
+  }
+}

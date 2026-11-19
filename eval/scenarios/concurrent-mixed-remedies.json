@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "concurrent-mixed-remedies",
+  "version": 1,
+  "split": "development",
+  "family": "concurrent-mixed-remedies",
+  "tenantId": "11111111-1111-1111-1111-111111111111",
+  "definition": {
+    "schemaVersion": 1,
+    "seed": 217,
+    "businessTime": "2026-10-20T10:00:00Z",
+    "dispatchAfterSeconds": 60,
+    "reverseEvents": false,
+    "lines": [
+      {
+        "reference": "primary",
+        "sku": "MUG",
+        "quantity": 1,
+        "unitPriceCents": 1000,
+        "stock": 3
+      }
+    ],
+    "faults": []
+  },
+  "steps": [
+    {
+      "action": "parallel",
+      "key": "race",
+      "commands": [
+        {
+          "action": "refund",
+          "key": "refund",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1000,
+          "expectedRevision": 1
+        },
+        {
+          "action": "replacement",
+          "key": "replacement",
+          "lineReference": "primary",
+          "quantity": 1,
+          "expectedRevision": 1
+        }
+      ],
+      "expectedStatuses": [
+        201,
+        409
+      ]
+    },
+    {
+      "action": "clock",
+      "key": "dispatch",
+      "expectedVersion": 1,
+      "seconds": 60
+    }
+  ],
+  "limits": {
+    "timeoutSeconds": 60,
+    "maxAttempts": 3
+  },
+  "applicationClaim": {
+    "success": true
+  }
+}

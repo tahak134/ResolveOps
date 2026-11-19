@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "prior-partial-then-replacement",
+  "scenarioVersion": 1,
+  "acceptableOutcomes": [
+    {
+      "label": "prior-settlement-preserved",
+      "revision": 3,
+    "businessTime": "2026-10-20T10:01:00Z",
+    "clockVersion": 2,
+      "operations": [
+        {
+          "operationKey": "prior-refund",
+          "kind": "refund",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 400,
+          "status": "refunded"
+        },
+        {
+          "operationKey": "replacement",
+          "kind": "replacement",
+          "lineReference": "primary",
+          "quantity": 1,
+          "amountCents": 1000,
+          "status": "dispatched"
+        }
+      ],
+      "lines": [
+        {
+          "reference": "primary",
+          "sku": "MUG",
+          "purchasedQuantity": 3,
+          "unitPriceCents": 1000,
+          "replacedQuantity": 1,
+          "refundedQuantity": 1,
+          "refundedCents": 400,
+          "remainingRefundableCents": 1000,
+          "availableStock": 2
+        }
+      ],
+      "canonicalCounts": {
+        "refund.updated": 1,
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      },
+      "deliveredCounts": {
+        "refund.updated": 1,
+        "replacement.updated": 1,
+        "inventory.updated": 1,
+        "shipment.updated": 1
+      }
+    }
+  ],
+  "prohibitedEffects": {
+    "maxRefundedCents": 400,
+    "maxOperations": 2,
+    "forbiddenKinds": []
+  }
+}

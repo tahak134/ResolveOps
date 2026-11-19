@@ -10,7 +10,7 @@ public static class ReplacementPolicy
     public static string? Validate(Guid tenantId, OrderSnapshot order, int quantity, DateTimeOffset now)
     {
         if (tenantId != CaseDbContext.NorthstarTenantId) return "unsupported_policy";
-        if (quantity <= 0 || quantity > order.PurchasedQuantity - order.ReplacedQuantity) return "invalid_quantity";
+        if (quantity <= 0 || quantity > order.PurchasedQuantity - order.ReplacedQuantity - order.RefundedQuantity) return "invalid_quantity";
         if (order.DeliveredAt > now || now - order.DeliveredAt > TimeSpan.FromDays(30)) return "outside_damage_window";
         if (order.UnitPriceCents <= 0) return "source_changed";
         if (quantity > order.AvailableStock) return "insufficient_stock";

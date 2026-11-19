@@ -12,3 +12,5 @@ These documents describe the intended implementation. Completed features and mea
 For executable local work, see [development setup](development.md), the [manual replacement walkthrough](manual-replacement.md), and [implementation status](implementation-status.md).
 
 See [case messages and intake commands](case-interactions.md) for interaction APIs and cursor paging, the [Phase 1 demo](phase-1-demo.md) for the repeatable acceptance/seed commands, and the [Phase 1 completion record](phase-1-completion.md) for evidence against the original exit criteria.
+
+Phase 2 is divided into [four slices](phase-2-slices.md). See [simulator accounting](simulator-accounting.md), [simulator controls](simulator-controls.md), the [Python runner/oracle and catalog runbook](scenario-runner.md), and the [Phase 2 acceptance record](phase-2-completion.md). The four original planning documents remain unchanged.
